@@ -1,0 +1,43 @@
+bin/
+REPORT.md
+crypto-lab1.pdf
+*.rar
+*.zip
+
+# Node.js / Vite
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Go & WebAssembly build artifacts
+*.exe
+*.out
+*.test
+*.wasm
+Lab2/backend/server
+Lab2/frontend/web/public/wasm_exec.js
+
+# C/C++ build artifacts
+*.o
+*.obj
+
+# Environment, local storage & databases
+.env
+.env.local
+.env.*.local
+*.db
+*.sqlite
+*.sqlite3
+Lab2/backend/data/
+Lab2/backend/storage/
+Lab2/backend/uploads/
+
+# Logs & OS temp files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
