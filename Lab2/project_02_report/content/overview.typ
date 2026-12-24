@@ -14,16 +14,24 @@
   #heading_wrapper(level: 2, title: "Các chức năng đã triển khai")[
     + *Đăng ký, Đăng nhập & Mở khóa phiên:* Đăng ký tài khoản mới, đăng nhập nhận JWT, tự động dẫn xuất *Master Key* từ mật khẩu tại trình duyệt bằng PBKDF2-SHA256 và hỗ trợ màn hình mở khóa khi mở tab mới.
     + *Quản lý ghi chú mã hóa đa thiết bị:* Tạo ghi chú văn bản hoặc tải lên tệp bất kỳ; mã hóa AES-256-GCM ở client; bọc khóa ghi chú bằng Master Key để đồng bộ khi đăng nhập từ trình duyệt hoặc thiết bị khác; xem trước, tải tệp gốc và xóa ghi chú.
-    + *Chia sẻ E2EE qua URL tạm thời:* Tạo liên kết chia sẻ với thời hạn (1 phút – 24 giờ), số lượt xem tối đa (1, 3, 5 hoặc không giới hạn), tùy chọn bắt buộc đăng nhập; theo dõi lượt xem và hủy chia sẻ tức thì.
+    + *Chia sẻ E2EE qua URL tạm thời:* Tạo liên kết chia sẻ với thời hạn (1 phút – 24 giờ), số lượt xem tối đa (1, 3, 5 hoặc không giới hạn), tùy chọn bắt buộc đăng nhập; hỗ trợ sao chép lại liên kết đa thiết bị (bọc `#priv=...` bằng Master Key), theo dõi lượt xem và hủy chia sẻ tức thì.
     + *Tự động dọn dẹp:* Tiến trình nền trên máy chủ định kỳ quét và thu hồi các liên kết đã hết hạn hoặc hết lượt truy cập.
   ]
 
   #heading_wrapper(level: 2, title: "Hướng dẫn biên dịch và chạy chương trình")[
     Hệ thống được đóng gói hoàn chỉnh bằng *Docker Compose*, không yêu cầu cài đặt trước Go hay Node.js trên máy chạy thử:
-    + Mở terminal tại thư mục gốc của mã nguồn (`project_02_source/`).
-    + Thực thi lệnh khởi tạo và biên dịch toàn bộ hệ thống: `docker compose up --build`.
-    + Truy cập giao diện web tại địa chỉ `http://localhost:5173` (Backend REST API chạy tại cổng `8080`, kiểm tra trạng thái qua `/api/health`).
-    + Khi phát triển giao diện trong `frontend/web/`, mã nguồn được gắn qua bind-mount kèm hot-reload tự động cập nhật trình duyệt; chỉ cần `--build` lại khi thay đổi mã Go hoặc gói thư viện.
+    - Mở terminal tại thư mục gốc dự án (nơi chứa tệp `docker-compose.yml`).
+    - Thực thi lệnh biên dịch và khởi chạy toàn bộ hệ thống (Backend Go, Go WASM và Frontend React/Vite):
+    
+    ```bash
+    docker compose up --build
+    ```
+    - Truy cập giao diện web tại `http://localhost:5173` (Backend REST API chạy tại cổng `8080`, kiểm tra trạng thái qua `http://localhost:8080/api/health`).
+    - Để dừng các container khi không sử dụng, chạy lệnh:
+    ```bash
+    docker compose down
+    ```
+    - Khi phát triển giao diện trong `frontend/web/`, mã nguồn được gắn qua bind-mount kèm hot-reload tự động cập nhật trình duyệt; chỉ cần `--build` lại khi thay đổi mã Go hoặc gói thư viện.
   ]
 ]
 #pagebreak()

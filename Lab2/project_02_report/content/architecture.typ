@@ -37,9 +37,16 @@
   #heading_wrapper(level: 2, title: "Sơ đồ luồng hoạt động")[
     #figure_wrapper(
       lang: "vi",
-      paths: "assets/diagram-seq-auth-notes.svg",
+      paths: "assets/diagram-seq-auth.svg",
       width: 115%,
-      caption: [Luồng xác thực, dẫn xuất Master Key và mã hóa ghi chú phía Client],
+      caption: [Luồng đăng ký, đăng nhập và dẫn xuất Master Key phía Client],
+    )
+
+    #figure_wrapper(
+      lang: "vi",
+      paths: "assets/diagram-seq-notes-crypto.svg",
+      width: 115%,
+      caption: [Luồng mã hóa khi tải lên và giải mã tệp tin ghi chú phía Client],
     )
 
     #figure_wrapper(

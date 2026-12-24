@@ -19,18 +19,20 @@ var (
 )
 
 type ShareLink struct {
-	Token            string    `json:"token"`
-	NoteID           string    `json:"note_id"`
-	OwnerID          string    `json:"owner_id"`
-	SenderPub        string    `json:"sender_pub"`
-	EncryptedNoteKey string    `json:"encrypted_note_key"`
-	KeyNonce         string    `json:"key_nonce"`
-	ExpiresAt        time.Time `json:"expires_at"`
-	MaxViews         int       `json:"max_views"` // 0 = unlimited
-	CurrentViews     int       `json:"current_views"`
-	RequireAuth      bool      `json:"require_auth"`
-	Revoked          bool      `json:"revoked"`
-	CreatedAt        time.Time `json:"created_at"`
+	Token                  string    `json:"token"`
+	NoteID                 string    `json:"note_id"`
+	OwnerID                string    `json:"owner_id"`
+	SenderPub              string    `json:"sender_pub"`
+	EncryptedNoteKey       string    `json:"encrypted_note_key"`
+	KeyNonce               string    `json:"key_nonce"`
+	EncryptedRecipientPriv string    `json:"encrypted_recipient_priv,omitempty"`
+	PrivNonce              string    `json:"priv_nonce,omitempty"`
+	ExpiresAt              time.Time `json:"expires_at"`
+	MaxViews               int       `json:"max_views"` // 0 = unlimited
+	CurrentViews           int       `json:"current_views"`
+	RequireAuth            bool      `json:"require_auth"`
+	Revoked                bool      `json:"revoked"`
+	CreatedAt              time.Time `json:"created_at"`
 }
 
 type ShareStore struct {
