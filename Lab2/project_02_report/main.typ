@@ -72,3 +72,6 @@
 #include "content/challenges.typ"
 #include "content/testing.typ"
 #include "content/future.typ"
+
+#pagebreak()
+#bibliography("main.bib", title: "TÀI LIỆU THAM KHẢO", style: "ieee")
