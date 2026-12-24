@@ -2,10 +2,10 @@
 
 #heading_wrapper(level: 1, title: "TỔNG QUAN ỨNG DỤNG")[
   #heading_wrapper(level: 2, title: "Mục tiêu ứng dụng")[
-    *SecureNote* là nền tảng lưu trữ và chia sẻ ghi chú bảo mật theo mô hình *Client–Server Zero-Knowledge*, cho phép người dùng mã hóa dữ liệu (văn bản hoặc tệp tin bất kỳ như `.txt`, `.pdf`, `.docx`...) ngay tại máy khách trước khi tải lên máy chủ và chia sẻ an toàn thông qua liên kết tạm thời có kiểm soát thời hạn truy cập.
+    *SecureNote* là nền tảng lưu trữ và chia sẻ ghi chú bảo mật theo mô hình *Client–Server Zero-Knowledge* (đối với nội dung ghi chú và khóa giải mã), cho phép người dùng mã hóa dữ liệu (văn bản hoặc tệp tin bất kỳ như `.txt`, `.pdf`, `.docx`...) ngay tại máy khách trước khi tải lên máy chủ và chia sẻ an toàn thông qua liên kết tạm thời có kiểm soát thời hạn truy cập. Lưu ý rằng siêu dữ liệu mô tả như tiêu đề (`title`), loại tệp (`mime_type`), kích thước (`size`) và thời gian tạo (`created_at`) vẫn được lưu dạng văn bản thuần trên máy chủ để phục vụ hiển thị danh sách.
 
     Ứng dụng đáp ứng đầy đủ bốn trụ cột bảo mật trọng tâm của đồ án:
-    - *Client-side Encryption:* Toàn bộ nội dung ghi chú được mã hóa tại trình duyệt bằng thuật toán đối xứng *AES-256-GCM* với khóa riêng cho từng ghi chú; máy chủ không bao giờ tiếp cận được dữ liệu gốc hay khóa giải mã.
+    - *Client-side Encryption:* Toàn bộ nội dung ghi chú được mã hóa tại trình duyệt bằng thuật toán đối xứng *AES-256-GCM* với khóa riêng cho từng ghi chú; máy chủ không bao giờ tiếp cận được nội dung gốc hay khóa giải mã.
     - *User Authentication:* Xác thực người dùng qua mật khẩu được băm bằng *Argon2id* kết hợp *Salt* ngẫu nhiên và *Pepper* phía máy chủ, quản lý phiên làm việc bằng *JWT (HS256)*.
     - *End-to-End Encryption (E2EE):* Chia sẻ ghi chú an toàn bằng giao thức trao đổi khóa *ECDH X25519* để dẫn xuất khóa phiên dùng một lần và hủy ngay sau khi giải mã.
     - *Time-sensitive Access Control:* Liên kết chia sẻ được kiểm soát chặt chẽ qua thời gian hết hạn, giới hạn số lượt xem tối đa, tùy chọn yêu cầu đăng nhập và cơ chế tự động dọn dẹp liên kết hết hạn.
@@ -22,7 +22,7 @@
     Hệ thống được đóng gói hoàn chỉnh bằng *Docker Compose*, không yêu cầu cài đặt trước Go hay Node.js trên máy chạy thử:
     - Mở terminal tại thư mục gốc dự án (nơi chứa tệp `docker-compose.yml`).
     - Thực thi lệnh biên dịch và khởi chạy toàn bộ hệ thống (Backend Go, Go WASM và Frontend React/Vite):
-    
+
     ```bash
     docker compose up --build
     ```

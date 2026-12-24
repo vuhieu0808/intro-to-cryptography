@@ -239,7 +239,7 @@ Notice foreach row there are only 3 entries while there are 4 columns
     table(
       columns: columns,
       inset: 10pt,
-      align: horizon,
+      align: (col, row) => if row == 0 or col == 0 { center + horizon } else { left + horizon },
       fill: (col, row) => if row == 0 { gray.lighten(75%) },
       ..header.map(h => [*#h*]),
       // ..rows.flatten()

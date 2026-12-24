@@ -7,4 +7,3 @@
   + *Hỗ trợ đổi mật khẩu an toàn:* Cung cấp tính năng dẫn xuất Master Key mới và thực hiện giải mã – bọc lại toàn bộ `encrypted_note_key` phía client khi người dùng thay đổi mật khẩu đăng nhập.
   + *Nâng cấp cơ sở dữ liệu:* Chuyển đổi lớp lưu trữ metadata từ tệp JSON sang SQLite hoặc PostgreSQL để hỗ trợ truy vấn phân trang và chịu tải đồng thời lớn hơn.
 ]
-#pagebreak()
