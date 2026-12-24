@@ -231,14 +231,16 @@ func TestShareAccessControl(t *testing.T) {
 	}
 	_ = json.Unmarshal(createRec.Body.Bytes(), &created)
 
-	// 1. Max views = 2
+	// 1. Max views = 2 & Master-Key-wrapped recipient priv visibility
 	shareRec := doReq(t, env.handler, http.MethodPost, "/api/notes/"+created.Note.ID+"/share", aliceToken, map[string]any{
-		"sender_pub":         "c2VuZGVycHVi",
-		"encrypted_note_key": "ZW5jX2tleQ==",
-		"key_nonce":          "a2V5X25vbmNl",
-		"expires_in_minutes": 10,
-		"max_views":          2,
-		"require_auth":       false,
+		"sender_pub":               "c2VuZGVycHVi",
+		"encrypted_note_key":       "ZW5jX2tleQ==",
+		"key_nonce":                "a2V5X25vbmNl",
+		"encrypted_recipient_priv": "d3JhcHBlZF9wcml2",
+		"priv_nonce":               "cHJpdl9ub25jZQ==",
+		"expires_in_minutes":       10,
+		"max_views":                2,
+		"require_auth":             false,
 	})
 	if shareRec.Code != http.StatusCreated {
 		t.Fatalf("create share failed (%d): %s", shareRec.Code, shareRec.Body.String())
@@ -248,10 +250,27 @@ func TestShareAccessControl(t *testing.T) {
 	}
 	_ = json.Unmarshal(shareRec.Body.Bytes(), &sh)
 
+	listSharesRec := doReq(t, env.handler, http.MethodGet, "/api/shares", aliceToken, nil)
+	if listSharesRec.Code != http.StatusOK {
+		t.Fatalf("list shares expected 200, got %d", listSharesRec.Code)
+	}
+	var listed struct {
+		Shares []store.ShareLink `json:"shares"`
+	}
+	_ = json.Unmarshal(listSharesRec.Body.Bytes(), &listed)
+	if len(listed.Shares) == 0 || listed.Shares[0].EncryptedRecipientPriv != "d3JhcHBlZF9wcml2" || listed.Shares[0].PrivNonce != "cHJpdl9ub25jZQ==" {
+		t.Fatalf("expected owner GET /api/shares to return wrapped recipient priv")
+	}
+
 	for i := 1; i <= 2; i++ {
 		r := doReq(t, env.handler, http.MethodGet, "/api/share/"+sh.Share.Token, "", nil)
 		if r.Code != http.StatusOK {
 			t.Fatalf("view %d expected 200, got %d", i, r.Code)
+		}
+		var pubPayload map[string]any
+		_ = json.Unmarshal(r.Body.Bytes(), &pubPayload)
+		if _, leaked := pubPayload["encrypted_recipient_priv"]; leaked {
+			t.Fatalf("public share access must not expose encrypted_recipient_priv")
 		}
 	}
 	overLimit := doReq(t, env.handler, http.MethodGet, "/api/share/"+sh.Share.Token, "", nil)

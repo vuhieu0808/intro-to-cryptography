@@ -55,13 +55,13 @@
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">Sequence · E2EE ECDH X25519 &amp; Time-Sensitive Access</p>
+    <p class="eyebrow">Sequence · E2EE ECDH X25519, Master Key Link Recovery &amp; Access Control</p>
     <h1>Luồng Chia sẻ Ghi chú E2EE qua URL Tạm thời</h1>
 
     <div class="diagram-container">
-      <svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq2-title seq2-desc">
+      <svg viewBox="0 0 960 604" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq2-title seq2-desc">
         <title id="seq2-title">Luồng Chia sẻ E2EE và Kiểm soát Thời hạn</title>
-        <desc id="seq2-desc">Trình tự tạo liên kết chia sẻ bằng ECDH X25519 và URL fragment #priv=, kiểm tra điều kiện thời hạn/lượt xem trên Go Backend và giải mã tại trình duyệt người nhận.</desc>
+        <desc id="seq2-desc">Trình tự tạo liên kết chia sẻ bằng ECDH X25519, bọc priv_B bằng Master Key để khôi phục qua Copy link, gửi URL fragment #priv=, kiểm tra điều kiện truy cập khi người nhận bấm Mở và giải mã tại trình duyệt.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
@@ -71,93 +71,103 @@
 
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 
-        <!-- ALT COMBINED FRAGMENT (drawn behind lifelines/messages or before messages) -->
-        <rect x="524" y="268" width="380" height="196" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-        <rect x="524" y="268" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-        <text x="544" y="279" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
-        <text x="536" y="300" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[valid &amp; views &lt; max &amp; auth ok]</text>
-        <line x1="532" y1="404" x2="896" y2="404" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
-        <text x="536" y="422" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[expired / max_views / revoked]</text>
+        <!-- ALT COMBINED FRAGMENT -->
+        <rect x="520" y="332" width="424" height="196" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <rect x="520" y="332" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="540" y="343" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+        <text x="592" y="360" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[valid &amp; views &lt; max &amp; auth ok]</text>
+        <line x1="528" y1="468" x2="936" y2="468" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="592" y="484" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[401 unauth / 410 max_views / 404 expired]</text>
 
         <!-- LIFELINES -->
-        <line x1="128" y1="88" x2="128" y2="476" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
-        <line x1="348" y1="88" x2="348" y2="476" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
-        <line x1="580" y1="88" x2="580" y2="476" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
-        <line x1="824" y1="88" x2="824" y2="476" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="120" y1="88" x2="120" y2="540" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="344" y1="88" x2="344" y2="540" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="576" y1="88" x2="576" y2="540" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="800" y1="88" x2="800" y2="540" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="3,3"/>
 
         <!-- ACTIVATION BARS -->
-        <rect x="124" y="108" width="8" height="116" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
-        <rect x="344" y="116" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
-        <rect x="576" y="180" width="8" height="28" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
-        <rect x="820" y="216" width="8" height="240" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
-        <rect x="576" y="248" width="8" height="204" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="116" y="108" width="8" height="148" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="340" y="116" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="572" y="180" width="8" height="36" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="796" y="252" width="8" height="268" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
+        <rect x="572" y="312" width="8" height="204" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
 
         <!-- ACTORS -->
-        <rect x="52" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
-        <text x="128" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Sender UI</text>
-        <text x="128" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Chủ sở hữu</text>
+        <rect x="44" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
+        <text x="120" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Sender UI</text>
+        <text x="120" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Chủ sở hữu</text>
 
-        <rect x="272" y="32" width="152" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.5"/>
-        <text x="348" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Go WASM</text>
-        <text x="348" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ECDH X25519</text>
+        <rect x="268" y="32" width="152" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.5"/>
+        <text x="344" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Go WASM</text>
+        <text x="344" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ECDH X25519 + GCM</text>
 
-        <rect x="504" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
-        <text x="580" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Go Backend</text>
-        <text x="580" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Share Controller</text>
+        <rect x="500" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
+        <text x="576" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Go Backend</text>
+        <text x="576" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Share Controller</text>
 
-        <rect x="748" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
-        <text x="824" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Recipient UI</text>
-        <text x="824" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Người nhận</text>
+        <rect x="724" y="32" width="152" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
+        <text x="800" y="56" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Recipient UI</text>
+        <text x="800" y="72" fill="#5a6580" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Người nhận</text>
 
         <!-- MESSAGES -->
-        <!-- 1. Generate Ephemeral ECDH & wrap note_key -->
-        <line x1="132" y1="116" x2="344" y2="116" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="150" y="100" width="176" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="238" y="110" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">1. X25519 KeyGen + Wrap note_key</text>
+        <!-- 1. X25519 KeyGen + Wrap(SessionKey, note_key) + Wrap(MasterKey, priv_B) -->
+        <line x1="124" y1="116" x2="340" y2="116" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="132" y="100" width="200" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="232" y="110" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">1. X25519 + Wrap(note_key) + Wrap(MK, priv_B)</text>
 
-        <!-- 2. Return sender_pub, enc_key, priv_B -->
-        <line x1="344" y1="152" x2="132" y2="152" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-        <rect x="148" y="136" width="180" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="238" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">2. { sender_pub, enc_key, priv_B }</text>
+        <!-- 2. Return pub_A, enc_note_key, priv_B, enc_priv_B -->
+        <line x1="340" y1="152" x2="124" y2="152" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="136" y="136" width="192" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="232" y="146" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">2. { pub_A, enc_key, priv_B, enc_priv_B }</text>
 
-        <!-- 3. POST /api/notes/{id}/share -->
-        <line x1="132" y1="184" x2="576" y2="184" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-        <rect x="242" y="168" width="224" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="354" y="178" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">3. POST /api/notes/{id}/share (expiry, max)</text>
+        <!-- 3a. POST /api/notes/{id}/share -->
+        <line x1="124" y1="180" x2="572" y2="180" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="214" y="164" width="268" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="348" y="174" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">3a. POST /api/notes/{id}/share (enc_priv_B, policy)</text>
+
+        <!-- 3b. 201 Created { token } (GET /api/shares -> Copy link) -->
+        <line x1="572" y1="216" x2="124" y2="216" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="218" y="200" width="260" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="348" y="210" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">3b. 201 Created { token } (Copy link via MK)</text>
 
         <!-- 4. Share URL sent out-of-band (async) -->
-        <line x1="132" y1="220" x2="820" y2="220" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
-        <rect x="348" y="204" width="256" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="476" y="214" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">4. Share URL: ?share=token#priv=priv_B</text>
+        <line x1="124" y1="252" x2="796" y2="252" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <rect x="332" y="236" width="256" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="460" y="246" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">4. Share URL: ?share=token#priv=priv_B</text>
+
+        <!-- Self-step on Recipient: Màn hình chờ -> bấm nút Mở -->
+        <path d="M 804,268 H 832 V 296 H 804" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="838" y="274" width="110" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="840" y="285" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="start">Click "Mở &amp; Giải mã"</text>
 
         <!-- 5. GET /api/share/{token} -->
-        <line x1="820" y1="248" x2="584" y2="248" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-        <rect x="614" y="232" width="176" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="702" y="242" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">5. GET /api/share/{token}</text>
+        <line x1="796" y1="312" x2="580" y2="312" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="600" y="296" width="176" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="688" y="306" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">5. GET /api/share/{token}</text>
 
         <!-- 6a. Happy path inside ALT -->
-        <line x1="584" y1="328" x2="820" y2="328" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-        <rect x="596" y="312" width="212" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="702" y="322" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">6a. 200 OK { cipher, enc_key, pub_A }</text>
+        <line x1="580" y1="392" x2="796" y2="392" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="588" y="376" width="200" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="688" y="386" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">6a. 200 OK { cipher, enc_key, pub_A }</text>
 
-        <!-- Self-message on Recipient: ECDH decrypt & destroy key -->
-        <path d="M 828,352 H 856 V 384 H 828" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="652" y="362" width="164" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="734" y="372" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">X25519 Decrypt &amp; Destroy Key</text>
+        <!-- Self-message on Recipient: X25519 Decrypt + Wipe Key -->
+        <path d="M 804,416 H 832 V 448 H 804" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="838" y="424" width="102" height="16" rx="2" fill="#f5f5f5"/>
+        <text x="840" y="435" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="start">X25519 Decrypt</text>
 
         <!-- 6b. Failure path inside ALT -->
-        <line x1="584" y1="444" x2="820" y2="444" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-        <rect x="618" y="428" width="168" height="14" rx="2" fill="#f5f5f5"/>
-        <text x="702" y="438" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">6b. 410 Gone / 401 / 404</text>
+        <line x1="580" y1="508" x2="796" y2="508" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="604" y="492" width="168" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="688" y="502" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">6b. 401 / 410 Gone / 404</text>
 
         <!-- LEGEND -->
-        <line x1="24" y1="496" x2="936" y2="496" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
-        <line x1="24" y1="516" x2="52" y2="516" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-        <text x="60" y="520" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">REST API Request</text>
-        <line x1="184" y1="516" x2="212" y2="516" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
-        <text x="220" y="520" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Gửi URL (#priv= không qua Server)</text>
-        <line x1="452" y1="516" x2="480" y2="516" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-        <text x="488" y="520" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Phản hồi hợp lệ &amp; giải mã E2EE</text>
+        <line x1="24" y1="560" x2="936" y2="560" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <line x1="24" y1="580" x2="52" y2="580" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="60" y="584" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">REST API Request</text>
+        <line x1="184" y1="580" x2="212" y2="580" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+        <text x="220" y="584" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Gửi URL (#priv= không qua Server)</text>
+        <line x1="452" y1="580" x2="480" y2="580" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="488" y="584" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Phản hồi hợp lệ &amp; giải mã E2EE</text>
       </svg>
     </div>
   </div>

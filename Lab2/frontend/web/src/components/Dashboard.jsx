@@ -1,18 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
   Cpu,
   FileLock2,
   KeyRound,
+  Link2,
   RefreshCw,
   Share2,
-  ShieldCheck,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import Sidebar from "./Sidebar";
 import NotesTab from "./NotesTab";
 import ShareTab from "./ShareTab";
+import Pagination, { paginate } from "./Pagination";
+import { listNotes } from "../api/notes";
+import { listMyShares, recoverShareUrl, revokeShareLink } from "../api/share";
 import { cn } from "../lib/cn";
 
 function StatusBadge({ status, label, ping = false }) {
@@ -60,156 +67,329 @@ function StatusBadge({ status, label, ping = false }) {
   );
 }
 
-function OverviewTab({ user, wasmReady, wasmError, onNavigate }) {
+function formatBytes(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+const PAGE_SIZE = 5;
+
+function OverviewTab({ onNavigate, wasmReady }) {
+  const [notes, setNotes] = useState([]);
+  const [shares, setShares] = useState([]);
+  const [loadingNotes, setLoadingNotes] = useState(true);
+  const [loadingShares, setLoadingShares] = useState(true);
+  const [notesPage, setNotesPage] = useState(1);
+  const [sharesPage, setSharesPage] = useState(1);
+  const [copiedToken, setCopiedToken] = useState("");
+  const [error, setError] = useState("");
+
+  async function fetchNotesOnly() {
+    setLoadingNotes(true);
+    setError("");
+    try {
+      const res = await listNotes();
+      setNotes(res.notes || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoadingNotes(false);
+    }
+  }
+
+  async function fetchSharesOnly() {
+    setLoadingShares(true);
+    setError("");
+    try {
+      const res = await listMyShares();
+      setShares(res.shares || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoadingShares(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchNotesOnly();
+    fetchSharesOnly();
+  }, []);
+
+  async function handleRevoke(token) {
+    setError("");
+    try {
+      await revokeShareLink(token);
+      await fetchSharesOnly();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleCopyShareItem(shareItem) {
+    setError("");
+    try {
+      const fullUrl = recoverShareUrl(shareItem, wasmReady);
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedToken(shareItem.token);
+      setTimeout(() => setCopiedToken(""), 2000);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const notesPaging = paginate(notes, notesPage, PAGE_SIZE);
+  const sharesPaging = paginate(shares, sharesPage, PAGE_SIZE);
+
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Tài khoản đang đăng nhập
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-xl font-extrabold text-slate-900 truncate">
-            {user.username}
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="font-mono text-xs text-slate-500">
-              JWT • 24 giờ
-            </span>
-            <StatusBadge status="online" label="✓ Đã xác thực" />
-          </div>
+      {error && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-medium text-rose-700">
+          {error}
         </div>
+      )}
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Bộ mã hóa Go WASM
-            </span>
-            <div
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl border",
-                wasmError
-                  ? "bg-rose-50 text-rose-600 border-rose-100"
-                  : wasmReady
-                  ? "bg-blue-50 text-blue-600 border-blue-100"
-                  : "bg-purple-50 text-purple-600 border-purple-100"
-              )}
-            >
-              <Cpu className="h-5 w-5" />
-            </div>
-          </div>
-          <div className="mt-3 text-xl font-extrabold text-slate-900">
-            {wasmError ? "Lỗi tải WASM" : wasmReady ? "Sẵn sàng" : "Đang tải..."}
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="font-mono text-xs text-slate-500">
-              AES-256-GCM &amp; X25519
-            </span>
-            <StatusBadge
-              status={wasmError ? "error" : wasmReady ? "online" : "busy"}
-              label={wasmError ? "× Lỗi" : wasmReady ? "ONLINE" : "ĐANG NẠP"}
-              ping={!wasmReady && !wasmError}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-soft">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Tiến độ Lab 02
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
+      {/* Uploaded Notes / Files */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
               <FileLock2 className="h-5 w-5" />
             </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Danh sách file / ghi chú đã tải lên ({notes.length})
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                Các bản mã AES-256-GCM đang lưu trữ trên server.
+              </p>
+            </div>
           </div>
-          <div className="mt-3 text-xl font-extrabold text-slate-900">
-            Xác thực &amp; WASM
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Lưu trữ &amp; URL chia sẻ
-            </span>
-            <StatusBadge status="pending" label="Đang phát triển" />
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchNotesOnly}
+              disabled={loadingNotes}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 transition"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", loadingNotes && "animate-spin")}
+              />
+              Làm mới
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("notes")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-bold text-white transition"
+            >
+              Quản lý &amp; Tải lên
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
+
+        {loadingNotes ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            Đang tải danh sách...
+          </div>
+        ) : notes.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-xs text-slate-500">
+            Chưa có file hay ghi chú nào được tải lên.
+          </div>
+        ) : (
+          <>
+            <div className="mt-3 divide-y divide-slate-100">
+              {notesPaging.sliced.map((note) => (
+                <div
+                  key={note.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 truncate">
+                      {note.title}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span className="font-mono">{formatBytes(note.size)}</span>
+                      <span>•</span>
+                      <span>
+                        {new Date(note.created_at).toLocaleString("vi-VN")}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 self-start sm:self-auto rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                      note.encrypted_note_key
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    )}
+                  >
+                    <KeyRound className="h-3 w-3" />
+                    {note.encrypted_note_key ? "Đã bọc Master Key" : "Khóa cục bộ"}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <Pagination
+              page={notesPaging.page}
+              totalItems={notes.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setNotesPage}
+            />
+          </>
+        )}
       </div>
 
-      {/* Quick Actions */}
+      {/* Active Share Links */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-soft">
-        <h2 className="text-sm font-extrabold text-slate-900">
-          Thao tác nhanh
-        </h2>
-        <p className="text-xs font-medium text-slate-500 mt-1">
-          Chọn chức năng bên dưới hoặc dùng thanh menu bên trái để thao tác trực
-          tiếp.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+              <Share2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Liên kết đang chia sẻ ({shares.length})
+              </h2>
+              <p className="text-xs font-medium text-slate-500">
+                Theo dõi số lượt truy cập, thời gian hết hạn hoặc hủy chia sẻ.
+              </p>
+            </div>
+          </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => onNavigate("notes")}
-            className="group rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-blue-50/60 hover:border-blue-200 p-4 text-left transition"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/25">
-                <FileLock2 className="h-5 w-5" />
-              </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-600 transition" />
-            </div>
-            <div className="mt-3 text-sm font-extrabold text-slate-900">
-              Mã hóa &amp; Giải mã ghi chú
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Nhập văn bản hoặc chọn file để mã hóa bằng AES-256-GCM ngay trên
-              trình duyệt.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate("share")}
-            className="group rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-blue-50/60 hover:border-blue-200 p-4 text-left transition"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                <Share2 className="h-5 w-5" />
-              </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-600 transition" />
-            </div>
-            <div className="mt-3 text-sm font-extrabold text-slate-900">
-              Trao đổi khóa ECDH X25519
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Thử tạo cặp khóa Diffie-Hellman và sinh khóa phiên chung giữa 2
-              người dùng.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate("wasm")}
-            className="group rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-blue-50/60 hover:border-blue-200 p-4 text-left transition"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-white shadow-sm">
-                <Cpu className="h-5 w-5" />
-              </div>
-              <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-600 transition" />
-            </div>
-            <div className="mt-3 text-sm font-extrabold text-slate-900">
-              Kiểm tra Backend &amp; WASM
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Kiểm tra kết nối tới Go Backend (/api/health) và các hàm trong
-              crypto.wasm.
-            </p>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchSharesOnly}
+              disabled={loadingShares}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 transition"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", loadingShares && "animate-spin")}
+              />
+              Làm mới
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("share")}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 text-xs font-bold text-white transition"
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              Tạo liên kết mới
+            </button>
+          </div>
         </div>
+
+        {loadingShares ? (
+          <div className="py-8 text-center text-xs text-slate-500">
+            Đang tải liên kết chia sẻ...
+          </div>
+        ) : shares.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center text-xs text-slate-500">
+            Hiện không có liên kết chia sẻ nào.
+          </div>
+        ) : (
+          <>
+            <div className="mt-3 divide-y divide-slate-100">
+              {sharesPaging.sliced.map((s) => {
+                const expired = new Date(s.expires_at).getTime() <= Date.now();
+                const exhausted =
+                  s.max_views > 0 && s.current_views >= s.max_views;
+                const active = !expired && !exhausted;
+
+                return (
+                  <div
+                    key={s.token}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {s.note_title}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                            active
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          )}
+                        >
+                          {expired
+                            ? "Hết hạn"
+                            : exhausted
+                            ? "Hết lượt"
+                            : "Đang hoạt động"}
+                        </span>
+                        {s.require_auth && (
+                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                            Cần đăng nhập
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                        <span className="font-mono">
+                          Lượt xem: {s.current_views}/
+                          {s.max_views === 0 ? "∞" : s.max_views}
+                        </span>
+                        <span>•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          Hết hạn:{" "}
+                          {new Date(s.expires_at).toLocaleString("vi-VN")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                      {active &&
+                        s.encrypted_recipient_priv &&
+                        s.priv_nonce && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyShareItem(s)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition"
+                          >
+                            {copiedToken === s.token ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                Đã chép
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy link
+                              </>
+                            )}
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(s.token)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-700 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hủy chia sẻ
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <Pagination
+              page={sharesPaging.page}
+              totalItems={shares.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setSharesPage}
+            />
+          </>
+        )}
       </div>
     </div>
   );

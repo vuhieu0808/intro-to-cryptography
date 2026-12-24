@@ -14,7 +14,7 @@
   #heading_wrapper(level: 2, title: "Các chức năng đã triển khai")[
     + *Đăng ký, Đăng nhập & Mở khóa phiên:* Đăng ký tài khoản mới, đăng nhập nhận JWT, tự động dẫn xuất *Master Key* từ mật khẩu tại trình duyệt bằng PBKDF2-SHA256 và hỗ trợ màn hình mở khóa khi mở tab mới.
     + *Quản lý ghi chú mã hóa đa thiết bị:* Tạo ghi chú văn bản hoặc tải lên tệp bất kỳ; mã hóa AES-256-GCM ở client; bọc khóa ghi chú bằng Master Key để đồng bộ khi đăng nhập từ trình duyệt hoặc thiết bị khác; xem trước, tải tệp gốc và xóa ghi chú.
-    + *Chia sẻ E2EE qua URL tạm thời:* Tạo liên kết chia sẻ với thời hạn (1 phút – 24 giờ), số lượt xem tối đa (1, 3, 5 hoặc không giới hạn), tùy chọn bắt buộc đăng nhập; theo dõi lượt xem và hủy chia sẻ tức thì.
+    + *Chia sẻ E2EE qua URL tạm thời:* Tạo liên kết chia sẻ với thời hạn (1 phút – 24 giờ), số lượt xem tối đa (1, 3, 5 hoặc không giới hạn), tùy chọn bắt buộc đăng nhập; hỗ trợ sao chép lại liên kết đa thiết bị (bọc `#priv=...` bằng Master Key), theo dõi lượt xem và hủy chia sẻ tức thì.
     + *Tự động dọn dẹp:* Tiến trình nền trên máy chủ định kỳ quét và thu hồi các liên kết đã hết hạn hoặc hết lượt truy cập.
   ]
 

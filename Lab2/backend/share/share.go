@@ -42,12 +42,14 @@ func randomToken() (string, error) {
 }
 
 type createShareRequest struct {
-	SenderPub        string `json:"sender_pub"`
-	EncryptedNoteKey string `json:"encrypted_note_key"`
-	KeyNonce         string `json:"key_nonce"`
-	ExpiresInMinutes int    `json:"expires_in_minutes"`
-	MaxViews         int    `json:"max_views"`
-	RequireAuth      bool   `json:"require_auth"`
+	SenderPub              string `json:"sender_pub"`
+	EncryptedNoteKey       string `json:"encrypted_note_key"`
+	KeyNonce               string `json:"key_nonce"`
+	EncryptedRecipientPriv string `json:"encrypted_recipient_priv"`
+	PrivNonce              string `json:"priv_nonce"`
+	ExpiresInMinutes       int    `json:"expires_in_minutes"`
+	MaxViews               int    `json:"max_views"`
+	RequireAuth            bool   `json:"require_auth"`
 }
 
 func (s *Service) CreateHandler(w http.ResponseWriter, r *http.Request) {
@@ -99,18 +101,20 @@ func (s *Service) CreateHandler(w http.ResponseWriter, r *http.Request) {
 
 	now := time.Now().UTC()
 	link := store.ShareLink{
-		Token:            token,
-		NoteID:           note.ID,
-		OwnerID:          claims.UserID,
-		SenderPub:        req.SenderPub,
-		EncryptedNoteKey: req.EncryptedNoteKey,
-		KeyNonce:         req.KeyNonce,
-		ExpiresAt:        now.Add(time.Duration(req.ExpiresInMinutes) * time.Minute),
-		MaxViews:         req.MaxViews,
-		CurrentViews:     0,
-		RequireAuth:      req.RequireAuth,
-		Revoked:          false,
-		CreatedAt:        now,
+		Token:                  token,
+		NoteID:                 note.ID,
+		OwnerID:                claims.UserID,
+		SenderPub:              req.SenderPub,
+		EncryptedNoteKey:       req.EncryptedNoteKey,
+		KeyNonce:               req.KeyNonce,
+		EncryptedRecipientPriv: req.EncryptedRecipientPriv,
+		PrivNonce:              req.PrivNonce,
+		ExpiresAt:              now.Add(time.Duration(req.ExpiresInMinutes) * time.Minute),
+		MaxViews:               req.MaxViews,
+		CurrentViews:           0,
+		RequireAuth:            req.RequireAuth,
+		Revoked:                false,
+		CreatedAt:              now,
 	}
 
 	if err := s.shares.Create(link); err != nil {

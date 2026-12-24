@@ -14,13 +14,18 @@ import { getEncryptedNote, getLocalNoteKey, listNotes } from "../api/notes";
 import {
   createShareLink,
   listMyShares,
+  recoverShareUrl,
   revokeShareLink,
 } from "../api/share";
 import { cn } from "../lib/cn";
+import Pagination, { paginate } from "./Pagination";
+
+const PAGE_SIZE = 5;
 
 export default function ShareTab({ user, wasmReady }) {
   const [notes, setNotes] = useState([]);
   const [shares, setShares] = useState([]);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
@@ -33,6 +38,7 @@ export default function ShareTab({ user, wasmReady }) {
   // Output & alerts
   const [generatedUrl, setGeneratedUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copiedToken, setCopiedToken] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -133,11 +139,29 @@ export default function ShareTab({ user, wasmReady }) {
         throw new Error(wrapped.error);
       }
 
-      // 3. Send only wrapped key & sender public key to server (never send recipient privKey or sessionKey)
+      // 2b. Wrap recipient private key with Master Key so owner can copy link again later across devices
+      const masterKey = getMasterKey();
+      let encryptedRecipientPriv = "";
+      let privNonce = "";
+      if (masterKey) {
+        const wrappedPriv = window.goEncryptWithKey(
+          masterKey,
+          recipientKP.privateKey
+        );
+        if (wrappedPriv.error) {
+          throw new Error("Không thể bọc khóa chia sẻ bằng Master Key.");
+        }
+        encryptedRecipientPriv = wrappedPriv.ciphertext;
+        privNonce = wrappedPriv.nonce;
+      }
+
+      // 3. Send only wrapped key, sender public key & Master-Key-wrapped recipient priv to server
       const res = await createShareLink(selectedNoteId, {
         sender_pub: senderKP.publicKey,
         encrypted_note_key: wrapped.ciphertext,
         key_nonce: wrapped.nonce,
+        encrypted_recipient_priv: encryptedRecipientPriv,
+        priv_nonce: privNonce,
         expires_in_minutes: Number(expiresInMinutes),
         max_views: Number(maxViews),
         require_auth: requireAuth,
@@ -148,7 +172,16 @@ export default function ShareTab({ user, wasmReady }) {
       )}#priv=${encodeURIComponent(recipientKP.privateKey)}`;
 
       setGeneratedUrl(fullUrl);
-      setNotice("Đã tạo liên kết chia sẻ E2EE tạm thời thành công.");
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        setNotice(
+          "Đã tạo liên kết chia sẻ E2EE và tự động sao chép vào clipboard."
+        );
+      } catch {
+        setNotice("Đã tạo liên kết chia sẻ E2EE tạm thời thành công.");
+      }
       await fetchData();
     } catch (err) {
       setError(err.message);
@@ -162,6 +195,18 @@ export default function ShareTab({ user, wasmReady }) {
     await navigator.clipboard.writeText(generatedUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  async function handleCopyShareItem(shareItem) {
+    setError("");
+    try {
+      const fullUrl = recoverShareUrl(shareItem, wasmReady);
+      await navigator.clipboard.writeText(fullUrl);
+      setCopiedToken(shareItem.token);
+      setTimeout(() => setCopiedToken(""), 2000);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function handleRevoke(token) {
@@ -351,69 +396,102 @@ export default function ShareTab({ user, wasmReady }) {
             Chưa có liên kết chia sẻ nào đang hoạt động.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-slate-100">
-            {shares.map((s) => {
-              const expired = new Date(s.expires_at).getTime() <= Date.now();
-              const exhausted = s.max_views > 0 && s.current_views >= s.max_views;
-              const active = !expired && !exhausted;
+          <>
+            <div className="mt-4 divide-y divide-slate-100">
+              {paginate(shares, page, PAGE_SIZE).sliced.map((s) => {
+                const expired = new Date(s.expires_at).getTime() <= Date.now();
+                const exhausted =
+                  s.max_views > 0 && s.current_views >= s.max_views;
+                const active = !expired && !exhausted;
 
-              return (
-                <div
-                  key={s.token}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 truncate">
-                        {s.note_title}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full border px-2 py-0.5 text-[11px] font-bold",
-                          active
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-rose-50 text-rose-700 border-rose-200"
-                        )}
-                      >
-                        {expired
-                          ? "Hết hạn"
-                          : exhausted
-                          ? "Hết lượt"
-                          : "Đang hoạt động"}
-                      </span>
-                      {s.require_auth && (
-                        <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                          Cần đăng nhập
+                return (
+                  <div
+                    key={s.token}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {s.note_title}
                         </span>
-                      )}
+                        <span
+                          className={cn(
+                            "rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                            active
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          )}
+                        >
+                          {expired
+                            ? "Hết hạn"
+                            : exhausted
+                            ? "Hết lượt"
+                            : "Đang hoạt động"}
+                        </span>
+                        {s.require_auth && (
+                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                            Cần đăng nhập
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1 font-mono">
+                          <KeyRound className="h-3 w-3" />
+                          Lượt xem: {s.current_views}/
+                          {s.max_views === 0 ? "∞" : s.max_views}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          Hết hạn:{" "}
+                          {new Date(s.expires_at).toLocaleString("vi-VN")}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <KeyRound className="h-3 w-3" />
-                        Lượt xem: {s.current_views}/
-                        {s.max_views === 0 ? "∞" : s.max_views}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        Hết hạn:{" "}
-                        {new Date(s.expires_at).toLocaleString("vi-VN")}
-                      </span>
+                    <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                      {active &&
+                        s.encrypted_recipient_priv &&
+                        s.priv_nonce && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyShareItem(s)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 transition"
+                          >
+                            {copiedToken === s.token ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                Đã chép
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy link
+                              </>
+                            )}
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        onClick={() => handleRevoke(s.token)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-700 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hủy chia sẻ
+                      </button>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRevoke(s.token)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-700 transition self-start sm:self-auto shrink-0"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Hủy chia sẻ
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+            <Pagination
+              page={page}
+              totalItems={shares.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </div>
     </div>

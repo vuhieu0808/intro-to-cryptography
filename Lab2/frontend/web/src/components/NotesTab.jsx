@@ -25,6 +25,9 @@ import {
   textToBase64,
 } from "../wasm/crypto";
 import { cn } from "../lib/cn";
+import Pagination, { paginate } from "./Pagination";
+
+const PAGE_SIZE = 5;
 
 function formatBytes(bytes) {
   if (!bytes) return "0 B";
@@ -35,6 +38,7 @@ function formatBytes(bytes) {
 
 export default function NotesTab({ user, wasmReady }) {
   const [notes, setNotes] = useState([]);
+  const [page, setPage] = useState(1);
   const [loadingList, setLoadingList] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -493,71 +497,80 @@ export default function NotesTab({ user, wasmReady }) {
             trên.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-slate-100">
-            {notes.map((note) => {
-              const hasWrappedKey = Boolean(note.encrypted_note_key);
-              return (
-                <div
-                  key={note.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-                      <FileLock2 className="h-5 w-5" />
+          <>
+            <div className="mt-4 divide-y divide-slate-100">
+              {paginate(notes, page, PAGE_SIZE).sliced.map((note) => {
+                const hasWrappedKey = Boolean(note.encrypted_note_key);
+                return (
+                  <div
+                    key={note.id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
+                        <FileLock2 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900 truncate">
+                          {note.title}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="font-mono">
+                            {formatBytes(note.size)}
+                          </span>
+                          <span>•</span>
+                          <span>
+                            {new Date(note.created_at).toLocaleString("vi-VN")}
+                          </span>
+                          <span>•</span>
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 font-bold",
+                              hasWrappedKey
+                                ? "text-emerald-600"
+                                : "text-amber-600"
+                            )}
+                          >
+                            <KeyRound className="h-3 w-3" />
+                            {hasWrappedKey
+                              ? "Đã bọc Master Key"
+                              : "Ghi chú cũ (khóa cục bộ)"}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 truncate">
-                        {note.title}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span className="font-mono">
-                          {formatBytes(note.size)}
-                        </span>
-                        <span>•</span>
-                        <span>
-                          {new Date(note.created_at).toLocaleString("vi-VN")}
-                        </span>
-                        <span>•</span>
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 font-bold",
-                            hasWrappedKey
-                              ? "text-emerald-600"
-                              : "text-amber-600"
-                          )}
-                        >
-                          <KeyRound className="h-3 w-3" />
-                          {hasWrappedKey
-                            ? "Đã bọc Master Key"
-                            : "Ghi chú cũ (khóa cục bộ)"}
-                        </span>
-                      </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDecrypt(note)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition"
+                      >
+                        <Unlock className="h-3.5 w-3.5" />
+                        Giải mã &amp; Xem
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(note)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Xóa
+                      </button>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenDecrypt(note)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-xs font-bold text-white transition"
-                    >
-                      <Unlock className="h-3.5 w-3.5" />
-                      Giải mã &amp; Xem
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(note)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 text-xs font-bold text-rose-700 transition"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Xóa
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            <Pagination
+              page={page}
+              totalItems={notes.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </div>
     </div>

@@ -16,6 +16,7 @@ Bộ kiểm thử tự động bao phủ đầy đủ 4 nhóm yêu cầu trong `
    - Giới hạn lượt xem `max_views` (`410 Gone` khi vượt lượt).
    - Bảo vệ link bằng `require_auth` (`401` khi chưa đăng nhập, `200` khi có JWT).
    - Thu hồi liên kết (`DELETE /api/share/{token}` $\rightarrow$ `404`) và từ chối liên kết hết hạn (`410 Gone`).
+   - Kiểm tra `GET /api/shares` trả về `encrypted_recipient_priv` cho chủ sở hữu để khôi phục link, còn `GET /api/share/{token}` công khai không làm lộ trường này.
 
 4. **Mã hóa đầu-cuối E2EE (`frontend/wasm-crypto/crypto_core_test.go` — `TestECDHX25519KeyExchangeAndE2EEShare`):**
    - Sinh cặp khóa ECDH X25519 cho Alice và Bob, đối chiếu khóa phiên chung khớp 100%, bọc `note_key` bằng khóa phiên và giải mã thành công nội dung ghi chú.
