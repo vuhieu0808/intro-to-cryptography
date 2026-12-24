@@ -20,10 +20,18 @@
 
   #heading_wrapper(level: 2, title: "Hướng dẫn biên dịch và chạy chương trình")[
     Hệ thống được đóng gói hoàn chỉnh bằng *Docker Compose*, không yêu cầu cài đặt trước Go hay Node.js trên máy chạy thử:
-    + Mở terminal tại thư mục gốc của mã nguồn (`Lab2/`).
-    + Thực thi lệnh khởi tạo và biên dịch toàn bộ hệ thống: `docker compose up --build`.
-    + Truy cập giao diện web tại địa chỉ `http://localhost:5173` (Backend REST API chạy tại cổng `8080`, kiểm tra trạng thái qua `/api/health`).
-    + Khi phát triển giao diện trong `frontend/web/`, mã nguồn được gắn qua bind-mount kèm hot-reload tự động cập nhật trình duyệt; chỉ cần `--build` lại khi thay đổi mã Go hoặc gói thư viện.
+    - Mở terminal tại thư mục gốc dự án (nơi chứa tệp `docker-compose.yml`).
+    - Thực thi lệnh biên dịch và khởi chạy toàn bộ hệ thống (Backend Go, Go WASM và Frontend React/Vite):
+
+    ```bash
+    docker compose up --build
+    ```
+    - Truy cập giao diện web tại `http://localhost:5173` (Backend REST API chạy tại cổng `8080`, kiểm tra trạng thái qua `http://localhost:8080/api/health`).
+    - Để dừng các container khi không sử dụng, chạy lệnh:
+    ```bash
+    docker compose down
+    ```
+    - Khi phát triển giao diện trong `frontend/web/`, mã nguồn được gắn qua bind-mount kèm hot-reload tự động cập nhật trình duyệt; chỉ cần `--build` lại khi thay đổi mã Go hoặc gói thư viện.
   ]
 ]
 #pagebreak()
